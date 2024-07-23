@@ -24,6 +24,7 @@ fn get_files(dir: ReadDir) {
     }
 
     organize(files);
+}
 
 fn organize(files: Vec<DirEntry>) {
     let dest_dirs: DestDir = DestDir {
