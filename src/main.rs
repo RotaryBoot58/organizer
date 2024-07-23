@@ -9,7 +9,7 @@ struct DestDir{
 }
 
 fn main() {
-    let dir: ReadDir = read_dir("/home/rotary/Templates/").unwrap();
+    let dir: ReadDir = read_dir("/home/rotary/Downloads").unwrap();
 
     get_files(dir);
 }
@@ -24,7 +24,6 @@ fn get_files(dir: ReadDir) {
     }
 
     organize(files);
-}
 
 fn organize(files: Vec<DirEntry>) {
     let dest_dirs: DestDir = DestDir {
@@ -42,8 +41,14 @@ fn organize(files: Vec<DirEntry>) {
                 dest_dirs.image_dir.to_string() + file.file_name().to_str().unwrap()
             ).expect("Error moving images"),
 
+            // Gif
+            "gif" => rename(
+                file.path(), 
+                "/home/rotary/Templates/gifs/".to_string() + file.file_name().to_str().unwrap()
+            ).expect("Error moving gifs"),
+
             // Video
-            "mp4"|"mkv"|"webm"|"mov"|"avi"|"mpeg" => rename(
+            "mp4"|"mkv"|"webm"|"mov"|"avi"|"mpeg"|"ebml" => rename(
                 file.path(), 
                 dest_dirs.video_dir.to_string() + file.file_name().to_str().unwrap()
             ).expect("Error moving videos"),
@@ -58,7 +63,7 @@ fn organize(files: Vec<DirEntry>) {
             _ => rename(
                 file.path(), 
                 dest_dirs.undefined_dir.to_string() + file.file_name().to_str().unwrap()
-            ).expect("Error moving undefined file"),
+            ).expect("Error moving undefined files"),
         }
     }
 }
