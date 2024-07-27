@@ -1,5 +1,7 @@
-use std::fs::{read_dir, DirEntry, ReadDir, rename};
-use file_format::FileFormat;
+// extern crate file_format;
+
+use std::fs::{read_dir, rename, DirEntry, ReadDir};
+use inotify::{EventMask, WatchMask, Inotify};
 
 struct DestDir{
     image_dir: String,
@@ -8,13 +10,132 @@ struct DestDir{
     undefined_dir: String,
 }
 
-fn main() {
-    let dir: ReadDir = read_dir("/home/rotary/Downloads").unwrap();
+fn main()
+{
+    let mut inotify: Inotify = Inotify::init().expect("Failed to initialize inotify");
 
-    get_files(dir);
+    let watch_dir: &str = "/home/rotary/Downloads/";
+
+    inotify
+        .watches().add(
+            watch_dir,
+            WatchMask::ALL_EVENTS
+        ).expect("Failed to add inotify watch");
+
+    println!("Watching current directory for activity");
+
+    let mut buffer = [0u8; 4096];
+
+    loop {
+        let events = inotify.read_events_blocking(&mut buffer).expect("Failed to read inotify events");
+
+        for event in events {
+            match event.mask {
+                EventMask::CREATE => {
+                    let dir: ReadDir = read_dir(watch_dir).unwrap();
+                    get_files(dir)
+                },
+                EventMask::CLOSE_NOWRITE => {
+                    let dir: ReadDir = read_dir(watch_dir).unwrap();
+                    get_files(dir)
+                },
+                EventMask::CLOSE_WRITE => {
+                    let dir: ReadDir = read_dir(watch_dir).unwrap();
+                    get_files(dir)
+                },
+                EventMask::DELETE => {
+                    let dir: ReadDir = read_dir(watch_dir).unwrap();
+                    get_files(dir)
+                },
+                EventMask::DELETE_SELF => {
+                    let dir: ReadDir = read_dir(watch_dir).unwrap();
+                    get_files(dir)
+                },
+                EventMask::MODIFY => {
+                    let dir: ReadDir = read_dir(watch_dir).unwrap();
+                    get_files(dir)
+                },
+                EventMask::MOVE_SELF => {
+                    let dir: ReadDir = read_dir(watch_dir).unwrap();
+                    get_files(dir)
+                },
+                EventMask::MOVED_FROM => {
+                    let dir: ReadDir = read_dir(watch_dir).unwrap();
+                    get_files(dir)
+                },
+                EventMask::MOVED_TO => {
+                    let dir: ReadDir = read_dir(watch_dir).unwrap();
+                    get_files(dir)
+                },
+                _ => {let null = 0;},
+            }
+        }
+    }
+
+    // watcher(watch_dir, inotify);
 }
 
-fn get_files(dir: ReadDir) {
+// fn watcher(watch_dir: &str, mut inotify: Inotify)
+// {
+//     inotify
+//         .watches().add(
+//             watch_dir,
+//             WatchMask::ALL_EVENTS
+//         ).expect("Failed to add inotify watch");
+
+//     println!("Watching current directory for activity");
+
+//     let mut buffer = [0u8; 4096];
+
+//     loop {
+//         let events = inotify.read_events_blocking(&mut buffer).expect("Failed to read inotify events");
+
+//         for event in events {
+//             match event.mask {
+//                 EventMask::CREATE => {
+//                     let dir: ReadDir = read_dir(watch_dir).unwrap();
+//                     get_files(dir)
+//                 },
+//                 EventMask::CLOSE_NOWRITE => {
+//                     let dir: ReadDir = read_dir(watch_dir).unwrap();
+//                     get_files(dir)
+//                 },
+//                 EventMask::CLOSE_WRITE => {
+//                     let dir: ReadDir = read_dir(watch_dir).unwrap();
+//                     get_files(dir)
+//                 },
+//                 EventMask::DELETE => {
+//                     let dir: ReadDir = read_dir(watch_dir).unwrap();
+//                     get_files(dir)
+//                 },
+//                 EventMask::DELETE_SELF => {
+//                     let dir: ReadDir = read_dir(watch_dir).unwrap();
+//                     get_files(dir)
+//                 },
+//                 EventMask::MODIFY => {
+//                     let dir: ReadDir = read_dir(watch_dir).unwrap();
+//                     get_files(dir)
+//                 },
+//                 EventMask::MOVE_SELF => {
+//                     let dir: ReadDir = read_dir(watch_dir).unwrap();
+//                     get_files(dir)
+//                 },
+//                 EventMask::MOVED_FROM => {
+//                     let dir: ReadDir = read_dir(watch_dir).unwrap();
+//                     get_files(dir)
+//                 },
+//                 EventMask::MOVED_TO => {
+//                     let dir: ReadDir = read_dir(watch_dir).unwrap();
+//                     get_files(dir)
+//                 },
+//                 _ => println!("Error {:?}", event.name)
+//             }
+//         }
+//     }
+// }
+
+fn get_files(dir: ReadDir)
+{
     let mut files: Vec<DirEntry> = vec![];
 
     for file in dir {
@@ -26,7 +147,8 @@ fn get_files(dir: ReadDir) {
     organize(files);
 }
 
-fn organize(files: Vec<DirEntry>) {
+fn organize(files: Vec<DirEntry>)
+{
     let dest_dirs: DestDir = DestDir {
         image_dir: "/home/rotary/Templates/images/".to_owned(),
         video_dir: "/home/rotary/Templates/videos/".to_owned(),
@@ -35,7 +157,7 @@ fn organize(files: Vec<DirEntry>) {
     };
 
     for file in files {
-        match FileFormat::from_file(file.path()).expect("Error getting file extension").extension() {
+        match file_format::FileFormat::from_file(file.path()).expect("Error getting file extension").extension() {
             // Image
             "png"|"webp"|"jpg"|"jpeg" => rename(
                 file.path(), 
