@@ -3,26 +3,26 @@
 use std::fs::{read_dir, rename, DirEntry, ReadDir};
 use inotify::{EventMask, WatchMask, Inotify};
 
+mod config;
+
 struct DestDir{
     image_dir: String,
     video_dir: String,
     audio_dir: String,
-    undefined_dir: String,
+    random: String,
 }
 
 fn main()
 {
     let mut inotify: Inotify = Inotify::init().expect("Failed to initialize inotify");
 
-    let watch_dir: &str = "/home/rotary/Downloads/";
+    let watch_dir: &str = &config::get_config();
 
     inotify
         .watches().add(
             watch_dir,
             WatchMask::ALL_EVENTS
         ).expect("Failed to add inotify watch");
-
-    println!("Watching current directory for activity");
 
     let mut buffer = [0u8; 4096];
 
@@ -67,7 +67,7 @@ fn main()
                     let dir: ReadDir = read_dir(watch_dir).unwrap();
                     get_files(dir)
                 },
-                _ => {let null = 0;},
+                _ => {let _null = 0;},
             }
         }
     }
@@ -153,7 +153,7 @@ fn organize(files: Vec<DirEntry>)
         image_dir: "/home/rotary/Templates/images/".to_owned(),
         video_dir: "/home/rotary/Templates/videos/".to_owned(),
         audio_dir: "/home/rotary/Templates/audio/".to_owned(),
-        undefined_dir: "/home/rotary/Templates/undefined/".to_owned(),
+        random: "/home/rotary/Templates/random/".to_owned(),
     };
 
     for file in files {
@@ -185,8 +185,8 @@ fn organize(files: Vec<DirEntry>)
             // Undefined
             _ => rename(
                 file.path(), 
-                dest_dirs.undefined_dir.to_string() + file.file_name().to_str().unwrap()
-            ).expect("Error moving undefined files"),
+                dest_dirs.random.to_string() + file.file_name().to_str().unwrap()
+            ).expect("Error moving random files"),
         }
     }
 }
