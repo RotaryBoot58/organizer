@@ -17,7 +17,7 @@ pub enum Naming {
 
 #[derive(Debug, Deserialize)]
 pub struct Config {
-    pub directory: Option<PathBuf>,
+    pub directory: PathBuf,
     pub naming: Naming,
 }
 
