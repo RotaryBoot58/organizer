@@ -1,86 +1,44 @@
 from pathlib import Path, PosixPath
 import filetype
 
-class Organizer:
-    def __init__(self, path):
-        self.path = PosixPath(path)
-        self.file_list = []
-        self.images = []
-        self.videos = []
-        self.audios = []
-        self.documents = []
-        self.random = []
-        self.video_format = ["webm", "mp4", "mkv", "mov"]
+path = PosixPath("/home/rotary/downloads")
+file_list = []
+images = ['images', 1]
+videos = ['videos', 1]
+audios = ['audios', 1]
+documents = ['documents', 1]
+random = ['random', 1]
 
-        Path(self.path / "organizer").mkdir(parents=True, exist_ok=True)
-        Path(self.path / "organizer" / "images").mkdir(parents=True, exist_ok=True)
-        Path(self.path / "organizer" / "videos").mkdir(parents=True, exist_ok=True)
-        Path(self.path / "organizer" / "audios").mkdir(parents=True, exist_ok=True)
-        Path(self.path / "organizer" / "documents").mkdir(parents=True, exist_ok=True)
-        Path(self.path / "organizer" / "random").mkdir(parents=True, exist_ok=True)
+def main():
+    for entry in path.iterdir():
+        if entry.is_file():
+            file_list.append(entry.as_posix())
 
-    def get_files(self):
-        for file in self.path.iterdir():
-            if file.is_file():
-                self.file_list.append(file.as_posix())
-
-    def separate_files(self):
-        for file in self.file_list:
-            kind = filetype.guess(file)
-            if kind == None:
-                self.random.append(file)
-            elif kind.extension in ("webm", "mp4", "mkv", "mov"):
-                self.videos.append(file)
-            elif kind.extension in ("png", "jpg", "webp"):
-                self.images.append(file)
-            elif kind.extension in ("opus", "mp3", "ogg"):
-                self.audios.append(file)
-            elif kind.extension in ("odt", "docx", "pdf"):
-                self.documents.append(file)
-            else:
-                self.random.append(file)
-
-    def organize(self):
-        number = 1
-        # PatPath(self.path / "videos" / str(number)).with_suffix("." + kind)
-        # )h(self.random[22]).rename(            
-
-        for file in self.audios:
-            kind = filetype.guess(file).extension
-            Path(file).rename(
-                Path(self.path / "organizer" / "audios" / str(number)).with_suffix("." + kind)
-            )
-            number = number + 1
-
-        for file in self.documents:
-            kind = filetype.guess(file).extension
-            Path(file).rename(
-                Path(self.path / "organizer" / "documents" / str(number)).with_suffix("." + kind)
-            )
-            number = number + 1
+    for file in file_list:
+        file_kind = filetype.guess(file)
         
-        for file in self.images:
-            kind = filetype.guess(file).extension
-            Path(file).rename(
-                Path(self.path / "organizer" / "images" / str(number)).with_suffix("." + kind)
-            )
-            number = number + 1
+        if file_kind is None:
+            pass
+        elif file_kind.extension in ("webm", "mp4", "mkv", "mov"):
+            rename(file, file_kind.extension, videos)
+        elif file_kind.extension in ("png", "jpg", "webp"):
+            rename(file, file_kind.extension, images)
+        elif file_kind.extension in ("opus", "mp3", "ogg"):
+            rename(file, file_kind.extension, audios)
+        elif file_kind.extension in ("odt", "docx", "pdf"):
+            rename(file, file_kind.extension, documents)
+        else:
+            rename(file, file_kind.extension, random)
 
-        for file in self.random:
-            kind = filetype.guess(file).extension
-            Path(file).rename(
-                Path(self.path / "organizer" / "random" / str(number)).with_suffix("." + kind)
-            )
-            number = number + 1
+def rename(file, extension, file_category):
+    destiny_dir = path / "organizer"
+    file_name = "{}_{}.{}".format(file_category[1], Path(file).stem, extension)
 
-        for file in self.videos:
-            kind = filetype.guess(file).extension
-            Path(file).rename(
-                Path(self.path / "organizer" / "videos" / str(number)).with_suffix("." + kind)
-            )
-            number = number + 1
+    Path(file).rename(
+        Path(destiny_dir / file_category[0] / file_name)
+    )
 
-p1 = Organizer("/home/rotary/Documents/")
-p1.get_files()
-p1.separate_files()
-p1.organize()
+    file_category[1] = file_category[1] + 1
+
+if __name__ == "__main__":
+    main()
