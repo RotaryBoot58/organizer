@@ -1,44 +1,107 @@
-from pathlib import Path, PosixPath
+import os
+import re
+import logging
+import toml
 import filetype
+from pathlib import PosixPath, Path
 
-path = PosixPath("/home/rotary/downloads")
-file_list = []
-images = ['images', 1]
-videos = ['videos', 1]
-audios = ['audios', 1]
-documents = ['documents', 1]
-random = ['random', 1]
+# Config parameters
+directories = []
+preserve_file_name = False
+organize_locally = True
+
+# Organizing purposes
+images = []
+videos = []
+documents = []
+random = []
 
 def main():
-    for entry in path.iterdir():
-        if entry.is_file():
-            file_list.append(entry.as_posix())
+    # Retrieve user config directory
+    xdg_config_dir = os.environ.get("XDG_CONFIG_HOME")
 
-    for file in file_list:
-        file_kind = filetype.guess(file)
+    if xdg_config_dir == None:
+        logging.exception("Could not find user config directory. is XDG_CONFIG_HOME variable set?")
+    
+    # Get config file
+    try:
+        config_file = open(xdg_config_dir + "/organizer.toml")
+    except:
+        logging.exception("Config file not found")
+
+    # Read config file parse its parameters
+    config = toml.load(config_file)
+
+    global directories
+    global preserve_file_name
+    global organize_locally
+
+    directories = []
+
+    for path in config['directories']:
+        directory = PosixPath(path)
+
+        if directory.exists():
+            directories.append(directory)
+        else:
+            print(path + " is not a directory or could not be identified as one")
+
+    if not directories:
+        logging.exception("No directories found")
+
+    preserve_file_name = config['preserve_file_name']
+    organize_locally = config['organize_locally']
+
+    config_file.close()
+
+    # Start scanning for files and do its thing
+    for directory in directories:
+        separate_files(directory)
+
+def separate_files(directory):
+    global images
+    global videos
+    global documents
+    global random
+
+    for entry in directory.iterdir():
+        if not entry.is_file():
+            continue
         
+        file_kind = filetype.guess(entry)
+
         if file_kind is None:
+            logging.warn("Could not determine type of " + entry)
             pass
         elif file_kind.extension in ("webm", "mp4", "mkv", "mov"):
-            rename(file, file_kind.extension, videos)
+            organize(entry, file_kind.extension, "videos")
         elif file_kind.extension in ("png", "jpg", "webp"):
-            rename(file, file_kind.extension, images)
-        elif file_kind.extension in ("opus", "mp3", "ogg"):
-            rename(file, file_kind.extension, audios)
+            organize(entry, file_kind.extension, "images")
         elif file_kind.extension in ("odt", "docx", "pdf"):
-            rename(file, file_kind.extension, documents)
+            organize(entry, file_kind.extension, "documents")
         else:
-            rename(file, file_kind.extension, random)
+            organize(entry, file_kind.extension, "random")
 
-def rename(file, extension, file_category):
-    destiny_dir = path / "organizer"
-    file_name = "{}_{}.{}".format(file_category[1], Path(file).stem, extension)
+def organize(file, extension, kind):
+    working_dir = Path(file).parent
+    destiny_dir = None
+    file_name = None
+    counter = 0
 
-    Path(file).rename(
-        Path(destiny_dir / file_category[0] / file_name)
-    )
+    if organize_locally == False:
+        pass
+    else:
+        destiny_dir = working_dir / kind
 
-    file_category[1] = file_category[1] + 1
+    if not destiny_dir.exists:
+        os.makedirs(destiny_dir)
+
+    if preserve_file_name == True:
+        file_name = "{}.{}".format(Path(file).stem, extension)
+    else:
+        file_name = "{}.{}".format(Path(file).stem, extension)
+
+    Path(file).rename(destiny_dir / file_name)
 
 if __name__ == "__main__":
     main()
