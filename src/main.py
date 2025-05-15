@@ -63,7 +63,8 @@ def separate_files(directory):
     global videos
     global documents
     global random
-
+    
+    # Grab only files then check for its type and organize them accordingly
     for entry in directory.iterdir():
         if not entry.is_file():
             continue
@@ -71,7 +72,7 @@ def separate_files(directory):
         file_kind = filetype.guess(entry)
 
         if file_kind is None:
-            logging.warn("Could not determine type of " + entry)
+            # logging.warn("Could not determine type of " + entry + ". Skipping it")
             pass
         elif file_kind.extension in ("webm", "mp4", "mkv", "mov"):
             organize(entry, file_kind.extension, "videos")
@@ -82,26 +83,36 @@ def separate_files(directory):
         else:
             organize(entry, file_kind.extension, "random")
 
+# Organizze the files and do its magic
 def organize(file, extension, kind):
-    working_dir = Path(file).parent
-    destiny_dir = None
-    file_name = None
+    destiny_directory = None
     counter = 0
+    file_name = None
 
+    # Set where to store the files and how to name them accordingly to config file
     if organize_locally == False:
         pass
     else:
-        destiny_dir = working_dir / kind
-
-    if not destiny_dir.exists:
-        os.makedirs(destiny_dir)
+        destiny_directory = Path(file).parent / kind
 
     if preserve_file_name == True:
         file_name = "{}.{}".format(Path(file).stem, extension)
-    else:
-        file_name = "{}.{}".format(Path(file).stem, extension)
 
-    Path(file).rename(destiny_dir / file_name)
+    # Check if the destiny directory exists    
+    if not destiny_directory.exists:
+        os.makedirs(destiny_directory)
+
+    # Check if there is already a file with the new name
+    while True:
+        file_name = "{}.{}".format(counter, extension)
+        tmp = destiny_directory / file_name
+
+        # NOTE: for some reason using Pathlib exist() method shows that the file exists even thought that is not true so im using the os library until that behavior is fixed 
+        if os.path.exists(tmp):
+            counter += 1
+        else:
+            Path(file).rename(tmp)
+            break
 
 if __name__ == "__main__":
     main()
